@@ -5,6 +5,37 @@ const { getAnnualYears, buildAnnualStats } = require('../utils/annual-stats');
 const asOf = '2026-03';
 const row = (month, category, amountCents) => ({ month, category, amountCents });
 
+test('each category has a zero-based 12-month trend with its own maximum', () => {
+  const summary = buildAnnualStats([
+    row('2026-01', '午餐', 1000), row('2026-01', '午餐', 500), row('2026-02', '午餐', 3000),
+    row('2026-03', '旅行', 15000), row('2026-04', '午餐', 90000), row('2025-12', '午餐', 90000),
+  ], '2026', asOf);
+  const lunch = summary.categories.find((x) => x.category === '午餐');
+  assert.equal(lunch.trend.length, 12);
+  assert.equal(lunch.peakLabel, '30.00');
+  assert.deepEqual(lunch.trend.slice(0, 4).map(({ status, amountCents, height }) => [status, amountCents, height]), [
+    ['recorded', 1500, 50], ['recorded', 3000, 100], ['none', 0, 0], ['future', null, 0],
+  ]);
+  assert.equal(lunch.trend[2].isPartial, true);
+  assert.equal(lunch.trend[0].accessibilityLabel, '午餐，1月 ¥15.00');
+  assert.equal(lunch.trend[0].isPartial, false);
+  assert.equal(lunch.trend.reduce((sum, item) => sum + (item.amountCents ?? 0), 0), lunch.amountCents);
+});
+
+test('trend keeps missing ledger months distinct from explicit zero and groups legacy labels', () => {
+  const summary = buildAnnualStats([
+    row('2026-01', '午餐', 0), row('2026-01', '生日礼物', 123), row('2026-01', '其他', 200),
+  ], '2026', asOf);
+  const other = summary.categories.find((x) => x.category === '其他');
+  const lunch = summary.categories.find((x) => x.category === '午餐');
+  assert.equal(other.trend[0].amountLabel, '¥3.23');
+  assert.deepEqual(lunch.trend.slice(0, 2).map((x) => [x.status, x.amountLabel]), [
+    ['recorded', '¥0.00'], ['missing', '账本无记录'],
+  ]);
+  assert.equal(lunch.trend[0].height, 0);
+  assert.equal(lunch.peakLabel, '0.00');
+});
+
 test('year picker includes the current year and recorded years, newest first', () => {
   const rows = [row('2024-12', '旅行', 10), row('2025-01', '午餐', 20),
     row('2025-08', '早餐', 30), row('2025-13', '午餐', 50), row('2023-02', '早餐', null),

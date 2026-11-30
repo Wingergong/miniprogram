@@ -238,6 +238,35 @@
 
         <block wx:if="{{annualSummary.recordedMonths}}">
           <view class="card">
+            <view class="section-title">分类月度趋势</view>
+            <view class="annual-trend-guide">各类刻度不同，只比同类各月。点月份看金额。</view>
+            <view class="annual-trend-guide" wx:if="{{annualSummary.isCurrentYear}}">* 本月未完｜– 账本无记录｜··· 月份未到</view>
+            <view class="annual-trend-guide" wx:else>– 账本无记录</view>
+            <view class="annual-category" wx:for="{{annualSummary.categories}}" wx:key="category">
+              <view class="annual-category-row">
+                <text class="annual-trend-category-name">{{item.label}}</text>
+                <text class="annual-value">¥{{item.amountLabel}} · {{item.shareLabel}}</text>
+              </view>
+              <view class="annual-trend-scale">
+                <text>最高月 ¥{{item.peakLabel}}</text>
+                <text>1–12 月</text>
+              </view>
+              <view class="annual-trend-chart">
+                <view wx:for="{{item.trend}}" wx:for-item="point" wx:key="month"
+                  class="annual-trend-point {{annualTrendSelection && annualTrendSelection.category === item.category && annualTrendSelection.month === point.month ? 'annual-trend-point--active' : ''}}"
+                  aria-role="button" aria-label="{{point.accessibilityLabel}}" data-category="{{item.category}}" data-month="{{point.month}}" bindtap="onAnnualTrendMonthTap">
+                  <view class="annual-trend-slot">
+                    <view wx:if="{{point.height > 0}}" class="annual-trend-bar {{point.isPartial ? 'annual-trend-bar--partial' : ''}}"
+                      style="height: {{point.height}}%; background-color: {{item.color}};"></view>
+                    <text wx:else class="annual-trend-marker">{{point.status === 'future' ? '···' : point.status === 'missing' ? '–' : '·'}}</text>
+                  </view>
+                  <text class="annual-trend-tick">{{point.tick}}{{point.isPartial ? '*' : ''}}</text>
+                </view>
+              </view>
+              <view class="annual-trend-selection" wx:if="{{annualTrendSelection && annualTrendSelection.category === item.category}}">{{annualTrendSelection.detail}}</view>
+            </view>
+          </view>
+          <view class="card">
             <view class="section-title">各月支出</view>
             <view class="annual-month-row" wx:for="{{annualSummary.months}}" wx:key="month">
               <text class="annual-month-label">{{item.label}}</text>
@@ -245,18 +274,6 @@
                 <view class="annual-fill" style="width: {{item.width}}%;"></view>
               </view>
               <text class="annual-value {{item.status === 'recorded' ? '' : 'annual-muted'}}">{{item.amountLabel}}</text>
-            </view>
-          </view>
-          <view class="card">
-            <view class="section-title">年度分类占比</view>
-            <view class="annual-category" wx:for="{{annualSummary.categories}}" wx:key="category">
-              <view class="annual-category-row">
-                <text>{{item.label}}</text>
-                <text class="annual-value">¥{{item.amountLabel}} · {{item.shareLabel}}</text>
-              </view>
-              <view class="annual-track">
-                <view class="annual-fill" style="width: {{item.share}}%; background-color: {{item.color}};"></view>
-              </view>
             </view>
           </view>
         </block>

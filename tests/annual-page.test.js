@@ -90,3 +90,30 @@ test('native template wires the annual tab, year picker and breakdown to the pag
   assert.match(template, /wx:for="\{\{annualSummary\.months\}\}"/);
   assert.match(template, /wx:for="\{\{annualSummary\.categories\}\}"/);
 });
+
+test('tapping a chart month reveals its amount and changing year clears the selection', async (t) => {
+  t.mock.method(store, 'getMonthData', async () => [entry(`${year}-01`, 1099), entry(`${oldYear}-12`, 2045)]);
+  const page = makePage();
+  await page.switchTab(tab('annual'));
+  const clickMonth = (month) => page.onAnnualTrendMonthTap({ currentTarget: { dataset: { category: '午餐', month } } });
+  clickMonth(`${year}-01`);
+  assert.equal(page.data.annualTrendSelection.category, '午餐');
+  assert.equal(page.data.annualTrendSelection.detail, page.data.annualSummary.categories[0].trend[0].detail);
+  page.onAnnualYearChange({ detail: { value: '1' } });
+  assert.equal(page.data.annualTrendSelection, null);
+  clickMonth(`${year}-01`);
+  assert.equal(page.data.annualTrendSelection, null);
+  clickMonth(`${oldYear}-12`);
+  assert.equal(page.data.annualTrendSelection.detail, '12月 ¥20.45');
+  await page.loadMonthData();
+  assert.equal(page.data.annualTrendSelection, null);
+});
+
+test('category chart renders monthly bars with tap and accessibility labels', () => {
+  const template = fs.readFileSync(path.join(__dirname, '../pages/index/index.wxml'), 'utf8');
+  assert.match(template, /wx:for="\{\{item\.trend\}\}"/);
+  assert.match(template, /bindtap="onAnnualTrendMonthTap"/);
+  assert.match(template, /aria-role="button" aria-label="\{\{point\.accessibilityLabel\}\}"/);
+
+  assert.match(template, /annualTrendSelection\.detail/);
+});

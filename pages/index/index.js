@@ -84,6 +84,7 @@ Page({
     annualYears: [],
     annualYearIndex: 0,
     annualSummary: null,
+    annualTrendSelection: null,
     annualStatus: 'loading',
   },
 
@@ -677,7 +678,7 @@ Page({
     const requestId = (this.monthStatsRequestId || 0) + 1;
     this.monthStatsRequestId = requestId;
     const isCurrentRequest = () => this.monthStatsRequestId === requestId && this.data.mode === mode;
-    this.setData({ annualStatus: 'loading' });
+    this.setData({ annualStatus: 'loading', annualTrendSelection: null });
     return store.getMonthData('').then((monthData) => {
       if (!isCurrentRequest()) return;
       const data = monthData || [];
@@ -720,7 +721,15 @@ Page({
     if (!year) return;
     const throughMonth = this.data.annualSummary.throughMonth;
     const annualSummary = buildAnnualStats(this.data.monthData, year, throughMonth);
-    this.setData({ annualYearIndex, annualSummary });
+    this.setData({ annualYearIndex, annualSummary, annualTrendSelection: null });
+  },
+
+  onAnnualTrendMonthTap(e) {
+    if (this.data.currentTab !== 'annual' || this.data.annualStatus !== 'ready') return;
+    const { category, month } = e.currentTarget.dataset;
+    const series = this.data.annualSummary.categories.find((item) => item.category === category);
+    const point = series && series.trend.find((item) => item.month === month);
+    if (point) this.setData({ annualTrendSelection: { category, month, detail: point.detail } });
   },
 
   onMonthChange(e) {

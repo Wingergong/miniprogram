@@ -419,6 +419,64 @@ page {
   text-align: right;
 }
 
+/* Annual totals and breakdown */
+.annual-summary {
+  background: #e8f5f2;
+  border: 1rpx solid #c5e1db;
+  color: #123b37;
+}
+.annual-year, .annual-category-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12rpx;
+}
+.annual-year {
+  font-size: 34rpx;
+  font-weight: 700;
+  margin-bottom: 24rpx;
+}
+.annual-year-action, .annual-caption {
+  color: #315d57;
+  font-size: 26rpx;
+  line-height: 1.5;
+}
+.annual-total {
+  font-size: 56rpx;
+  font-weight: 700;
+  margin: 8rpx 0;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+.annual-month-row {
+  display: flex;
+  align-items: center;
+  gap: 16rpx;
+  margin-bottom: 20rpx;
+}
+.annual-month-label { width: 68rpx; flex-shrink: 0; font-size: 26rpx; }
+.annual-track {
+  flex: 1;
+  min-width: 56rpx;
+  height: 12rpx;
+  background: #e2e8f0;
+  border-radius: 999rpx;
+  overflow: hidden;
+}
+.annual-fill { height: 100%; background: #0e766e; border-radius: inherit; }
+.annual-value {
+  min-width: 156rpx;
+  text-align: right;
+  font-size: 26rpx;
+  color: #1f2937;
+  font-variant-numeric: tabular-nums;
+}
+.annual-muted { color: #64748b; }
+.annual-category { margin-top: 20rpx; }
+.annual-category-row { margin-bottom: 10rpx; font-size: 28rpx; }
+.annual-state { text-align: center; color: #475569; }
+.annual-retry { margin-top: 20rpx; }
+
 /* Insights */
 .insight-summary {
   border: 1rpx solid #e2e8f0;

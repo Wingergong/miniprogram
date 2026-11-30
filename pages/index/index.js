@@ -4,6 +4,7 @@ const api = require('../../utils/api');
 const { categoryList, getCategoryMeta } = require('../../utils/categories');
 const { roleList, getRoleIcon } = require('../../utils/roles');
 const insights = require('../../utils/insights');
+const { getAnnualYears, buildAnnualStats } = require('../../utils/annual-stats');
 const { yuanToCents, centsToYuanLabel, centsToWholeYuanLabel } = require('../../utils/money');
 
 const app = getApp();
@@ -80,6 +81,10 @@ Page({
     enoughMonths: true, // >= 3 distinct months of data
     insights: null,
     suggestions: [],
+    annualYears: [],
+    annualYearIndex: 0,
+    annualSummary: null,
+    annualStatus: 'loading',
   },
 
   onLoad() {
@@ -105,6 +110,7 @@ Page({
         hasFamily: !!familyCode,
         memberRole: g.memberRole || '',
         mode: startMode,
+        annualStatus: 'loading',
       });
       this.reloadAll();
 
@@ -223,7 +229,7 @@ Page({
     // Switch to the budget that belongs to this mode (personal-local vs
     // family-shared) so 剩余/结余 reflect the right number immediately.
     this.applyBudgetForMode(next);
-    this.setData({ mode: next }, () => this.reloadAll());
+    this.setData({ mode: next, annualStatus: 'loading' }, () => this.reloadAll());
   },
 
   openNameEdit() {
@@ -459,6 +465,7 @@ Page({
       memberRole: memberRole || '',
       mode: 'family',
       showFamilySetup: false,
+      annualStatus: 'loading',
       previewFamilyName: '',
     }, () => {
       this.setRoleState({ roleChoice: '', takenRoles: [] });
@@ -659,14 +666,20 @@ Page({
   switchTab(e) {
     const tab = e.currentTarget.dataset.tab;
     this.setData({ currentTab: tab });
-    if (tab === 'stats') {
-      this.loadMonthData();
+    if (tab === 'stats' || tab === 'annual') {
+      return this.loadMonthData();
     }
   },
 
   // ---------- stats ----------
   loadMonthData() {
-    store.getMonthData('').then((monthData) => {
+    const mode = this.data.mode;
+    const requestId = (this.monthStatsRequestId || 0) + 1;
+    this.monthStatsRequestId = requestId;
+    const isCurrentRequest = () => this.monthStatsRequestId === requestId && this.data.mode === mode;
+    this.setData({ annualStatus: 'loading' });
+    return store.getMonthData('').then((monthData) => {
+      if (!isCurrentRequest()) return;
       const data = monthData || [];
       const allowed = insights.filterAllowedMonthData(data);
       const availableMonths = [...new Set(allowed.map((e) => e.month.substring(0, 7)))].sort();
@@ -681,13 +694,33 @@ Page({
         monthIndex = months.length - 1;
       }
 
-      this.setData({ monthData: data, months, monthIndex }, () => {
+      const annualYears = getAnnualYears(data, currentMonth);
+      const previousYear = this.data.annualYears[this.data.annualYearIndex];
+      const annualYearIndex = Math.max(annualYears.indexOf(previousYear), 0);
+      const annualSummary = buildAnnualStats(data, annualYears[annualYearIndex], currentMonth);
+      this.setData({
+        monthData: data, months, monthIndex,
+        annualYears, annualYearIndex, annualSummary, annualStatus: 'ready',
+      }, () => {
+        if (!isCurrentRequest()) return;
         this.showStats();
         this.showInsights();
       });
     }).catch(() => {
-      wx.showToast({ title: '统计加载失败', icon: 'none' });
+      if (!isCurrentRequest()) return;
+      this.setData({ annualStatus: 'error' });
+      if (this.data.currentTab !== 'annual') wx.showToast({ title: '统计加载失败', icon: 'none' });
     });
+  },
+
+  onAnnualYearChange(e) {
+    if (this.data.annualStatus !== 'ready') return;
+    const annualYearIndex = Number(e.detail.value);
+    const year = this.data.annualYears[annualYearIndex];
+    if (!year) return;
+    const throughMonth = this.data.annualSummary.throughMonth;
+    const annualSummary = buildAnnualStats(this.data.monthData, year, throughMonth);
+    this.setData({ annualYearIndex, annualSummary });
   },
 
   onMonthChange(e) {

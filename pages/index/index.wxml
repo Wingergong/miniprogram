@@ -1,0 +1,313 @@
+<!--index.wxml-->
+<scroll-view class="scrollarea" scroll-y type="list">
+  <view class="page">
+
+    <!-- Header: greeting + personal/family toggle -->
+    <view class="header">
+      <!-- Family mode shows the family name (not tappable: the personal name
+           editor is irrelevant there). Personal mode keeps the name editor.
+           The name is rendered verbatim and 家庭 lives in the suffix, so a name
+           that already ends in 家 can't produce '家家'. -->
+      <view class="greeting" wx:if="{{mode === 'family' && familyName}}">
+        <text class="greet-name">{{familyName}}</text>
+        <text class="greet-sub">的家庭账本</text>
+      </view>
+      <view class="greeting" wx:else bindtap="openNameEdit">
+        <text class="greet-name">{{userName || '设置名字'}}</text>
+        <text class="greet-sub">的账本</text>
+      </view>
+      <view class="mode-toggle">
+        <view class="mode-btn {{mode === 'personal' ? 'mode-btn--active' : ''}}"
+          data-mode="personal" bindtap="onToggleMode">个人</view>
+        <view class="mode-btn {{mode === 'family' ? 'mode-btn--active' : ''}}"
+          data-mode="family" bindtap="onToggleMode">家庭</view>
+      </view>
+    </view>
+
+    <!-- Active family code (family mode only) -->
+    <view class="family-bar" wx:if="{{mode === 'family' && familyCode}}" bindtap="copyFamilyCode">
+      <text class="family-bar-label">家庭码</text>
+      <text class="family-bar-code">{{familyCode}}</text>
+      <text class="family-bar-copy">复制</text>
+    </view>
+
+    <!-- Date picker -->
+    <view class="card">
+      <view class="field-label">选择日期</view>
+      <view class="date-value" bindtap="openCalendar">{{date}}</view>
+    </view>
+
+    <calendar
+      show="{{showCalendar}}"
+      value="{{date}}"
+      bind:select="onDatePick"
+      bind:close="closeCalendar"
+    />
+
+    <!-- Budget card -->
+    <view class="budget-card">
+      <view class="budget-sub">日预算</view>
+      <view class="budget-main-row" bindtap="openBudgetEdit">
+        <text class="budget-main">¥{{dailyBudget}}</text>
+        <text class="budget-edit-icon">✏️</text>
+      </view>
+      <view class="budget-divider">
+        <view class="budget-sub">已支出</view>
+        <view class="budget-spent">¥{{totalSpend}}</view>
+      </view>
+      <view class="budget-left {{leftOver ? 'text-green' : 'text-red'}}">剩余 ¥{{leftBudget}}</view>
+    </view>
+
+    <!-- Category grid -->
+    <view class="card">
+      <view class="section-title">选择支出类别</view>
+      <view class="cat-grid">
+        <view
+          wx:for="{{categoryList}}"
+          wx:key="value"
+          class="cat-btn {{selectedCategory === item.value ? 'cat-btn--active' : ''}}"
+          data-cat="{{item.value}}"
+          bindtap="onSelectCategory"
+        >
+          <view class="cat-emoji">{{item.emoji}}</view>
+          <view class="cat-name">{{item.name}}</view>
+        </view>
+      </view>
+
+      <!-- 其他 only: optional detail used as the record's label. Blank is fine. -->
+      <view wx:if="{{selectedCategory === '其他'}}" class="sub-wrap">
+        <view class="field-label">备注（可选）</view>
+        <input
+          class="sub-input"
+          placeholder="如 生日礼物"
+          maxlength="20"
+          value="{{subCategory}}"
+          bindinput="onSubCategoryInput"
+        />
+      </view>
+    </view>
+
+    <!-- Amount input -->
+    <view class="card">
+      <view class="section-title">输入金额</view>
+      <view class="field-label">金额（元）</view>
+      <input
+        class="amount-input"
+        type="digit"
+        placeholder=""
+        value="{{amount}}"
+        bindinput="onAmountInput"
+      />
+    </view>
+
+    <!-- Submit -->
+    <button
+      class="submit-btn {{amount ? '' : 'submit-btn--disabled'}}"
+      disabled="{{!amount}}"
+      bindtap="onSubmit"
+    >添加支出记录</button>
+
+    <!-- Tabs -->
+    <view class="tabs">
+      <view
+        class="tab {{currentTab === 'records' ? 'tab--active' : ''}}"
+        data-tab="records"
+        bindtap="switchTab"
+      >今日支出</view>
+      <view
+        class="tab {{currentTab === 'stats' ? 'tab--active' : ''}}"
+        data-tab="stats"
+        bindtap="switchTab"
+      >按月统计</view>
+    </view>
+
+    <!-- Records tab -->
+    <view class="card" wx:if="{{currentTab === 'records'}}">
+      <view class="table-head">
+        <text class="col-cat">类别</text>
+        <text class="col-who" wx:if="{{mode === 'family'}}">成员</text>
+        <text class="col-amt">金额</text>
+        <text class="col-act">操作</text>
+      </view>
+      <view class="table-row" wx:for="{{todayList}}" wx:key="id">
+        <text class="col-cat">{{item.label}}</text>
+        <text class="col-who" wx:if="{{mode === 'family'}}">{{item.roleIcon}}</text>
+        <text class="col-amt">{{item.amount}}</text>
+        <view class="col-act">
+          <!-- Only the member who recorded a row may delete it (server enforces
+               the same rule with a 403), so hide the button otherwise. -->
+          <view wx:if="{{item.canDelete}}" class="del-btn" data-id="{{item.id}}" bindtap="onDelete">删除</view>
+          <text wx:else class="del-na">—</text>
+        </view>
+      </view>
+      <view class="empty" wx:if="{{todayList.length === 0}}">暂无记录</view>
+    </view>
+
+    <!-- Stats tab -->
+    <view wx:if="{{currentTab === 'stats'}}">
+      <view class="card">
+        <view class="field-label">选择月份:</view>
+        <picker mode="selector" range="{{months}}" value="{{monthIndex}}" bindchange="onMonthChange">
+          <view class="date-value">{{months[monthIndex]}}</view>
+        </picker>
+
+        <view class="stats-total">
+          总支出: {{statsTotalLabel}}
+          <text wx:if="{{statsSurplusLabel}}"> | </text>
+          <text
+            wx:if="{{statsSurplusLabel}}"
+            class="{{statsSurplusPositive ? 'text-green' : 'text-red'}}"
+          >盈余: {{statsSurplusLabel}}</text>
+        </view>
+
+        <view class="section-title mt">支出类别分布</view>
+        <view class="bar-row" wx:for="{{statsBars}}" wx:key="label">
+          <view class="bar-label">{{item.label}}</view>
+          <view class="bar-track">
+            <view class="bar-fill" style="width: {{item.width}}%; background-color: {{item.color}};"></view>
+          </view>
+          <view class="bar-amt">{{item.amount}}</view>
+        </view>
+      </view>
+
+      <block wx:if="{{enoughMonths}}">
+      <!-- Recent 3-month comparison -->
+      <view class="card panel-slate">
+        <view class="section-title">最近3个月分类对比</view>
+        <view class="insight-summary">
+          <view class="insight-summary-title">{{insights.latestMonth}} 当月花费 Top 3</view>
+          <view class="insight-summary-sub">本月消费重心明显落在 {{insights.topNames}}</view>
+        </view>
+        <view class="insight-grid">
+          <view class="insight-card" wx:for="{{insights.cards}}" wx:for-item="card" wx:key="category">
+            <view class="insight-card-head">
+              <text class="insight-rank">Top {{card.rank}}</text>
+              <text class="insight-cat">{{card.emoji}} {{card.name}}</text>
+            </view>
+            <view class="insight-sublabel">当月</view>
+            <view class="insight-amount">¥{{card.latestMonthLabel}}</view>
+            <view class="insight-total">累计 ¥{{card.totalLabel}}</view>
+            <view class="insight-bars">
+              <view class="insight-bar-col" wx:for="{{card.bars}}" wx:for-item="bar" wx:key="month">
+                <view class="insight-bar-month">{{bar.month}}</view>
+                <view class="insight-bar-wrap">
+                  <view class="insight-bar" style="height: {{bar.heightRpx}}rpx; background-color: {{card.color}};"></view>
+                </view>
+                <view class="insight-bar-value">¥{{bar.valueLabel}}</view>
+              </view>
+            </view>
+            <view class="insight-trend">{{card.trendLabel}}</view>
+          </view>
+        </view>
+      </view>
+
+      <!-- Suggestions -->
+      <view class="card panel-amber">
+        <view class="section-title">智能优化建议</view>
+        <view class="suggestion" wx:for="{{suggestions}}" wx:key="*this">• {{item}}</view>
+      </view>
+      </block>
+
+      <!-- Not enough history for comparison / AI advice -->
+      <view wx:if="{{!enoughMonths}}" class="card panel-amber insufficient-note">
+        本月尚未结束不计入对比，需要满3个完整月份才能生成分析。继续坚持记账哦😯
+      </view>
+    </view>
+
+    <view class="footer">© 2026 家庭支出记账</view>
+  </view>
+</scroll-view>
+
+<!-- Name edit modal -->
+<view class="modal-mask" wx:if="{{showNameEdit}}" bindtap="closeNameEdit">
+  <view class="modal-panel" catchtap="noop">
+    <view class="modal-title">设置您的名字</view>
+    <input class="modal-input" placeholder="请输入名字" value="{{nameInput}}" bindinput="onNameInput" />
+    <view class="modal-actions">
+      <view class="modal-btn" bindtap="closeNameEdit">取消</view>
+      <view class="modal-btn modal-btn--primary" bindtap="saveName">保存</view>
+    </view>
+  </view>
+</view>
+
+<!-- Family setup modal -->
+<view class="modal-mask" wx:if="{{showFamilySetup}}" bindtap="closeFamilySetup">
+  <view class="modal-panel" catchtap="noop">
+    <view class="modal-title">创建或加入家庭</view>
+
+    <view class="modal-label">创建新家庭</view>
+    <input class="modal-input" placeholder="家庭名称，如 龚家" value="{{familyNameInput}}" bindinput="onFamilyNameInput" />
+    <view class="modal-btn modal-btn--primary modal-btn--block" bindtap="onCreateFamily">创建</view>
+
+    <view class="modal-divider">或</view>
+
+    <view class="modal-label">加入已有家庭</view>
+    <input class="modal-input" placeholder="粘贴家庭码" value="{{familyCodeInput}}" bindinput="onFamilyCodeInput" />
+    <view class="modal-hint" wx:if="{{previewFamilyName}}">将加入「{{previewFamilyName}}」</view>
+    <view class="modal-btn modal-btn--block" bindtap="onJoinFamily">加入</view>
+
+    <!-- Shared by create and join: each role is one-per-family, so roles
+         already claimed are shown disabled. -->
+    <view class="modal-label modal-label--spaced">选择您的身份</view>
+    <view class="role-grid">
+      <view
+        wx:for="{{roleOptions}}"
+        wx:key="value"
+        class="role-chip {{item.selected ? 'role-chip--active' : ''}} {{item.taken ? 'role-chip--disabled' : ''}}"
+        data-role="{{item.value}}"
+        bindtap="onSelectRole"
+      >
+        <text class="role-icon">{{item.icon}}</text>
+        <text class="role-label">{{item.label}}</text>
+      </view>
+    </view>
+
+    <view class="modal-actions">
+      <view class="modal-btn" bindtap="closeFamilySetup">关闭</view>
+    </view>
+  </view>
+</view>
+
+<!-- Role picker: shown to a family member who has no role yet, so their rows
+     stop displaying 🤖 -->
+<view class="modal-mask" wx:if="{{showRolePicker}}" bindtap="closeRolePicker">
+  <view class="modal-panel" catchtap="noop">
+    <view class="modal-title">选择您的身份</view>
+    <view class="modal-hint">身份会以图标显示在家庭支出记录中</view>
+    <view class="role-grid">
+      <view
+        wx:for="{{roleOptions}}"
+        wx:key="value"
+        class="role-chip {{item.selected ? 'role-chip--active' : ''}} {{item.taken ? 'role-chip--disabled' : ''}}"
+        data-role="{{item.value}}"
+        bindtap="onSelectRole"
+      >
+        <text class="role-icon">{{item.icon}}</text>
+        <text class="role-label">{{item.label}}</text>
+      </view>
+    </view>
+    <view class="modal-actions">
+      <view class="modal-btn" bindtap="closeRolePicker">稍后</view>
+      <view class="modal-btn modal-btn--primary" bindtap="saveRole">保存</view>
+    </view>
+  </view>
+</view>
+
+<!-- Daily budget edit modal -->
+<view class="modal-mask" wx:if="{{showBudgetEdit}}" bindtap="closeBudgetEdit">
+  <view class="modal-panel" catchtap="noop">
+    <view class="modal-title">设置日预算</view>
+    <view class="modal-hint">用于计算每日剩余和每月结余</view>
+    <input
+      class="modal-input"
+      type="digit"
+      placeholder="请输入日预算金额"
+      value="{{budgetInput}}"
+      bindinput="onBudgetInput"
+    />
+    <view class="modal-actions">
+      <view class="modal-btn" bindtap="closeBudgetEdit">取消</view>
+      <view class="modal-btn modal-btn--primary" bindtap="saveBudget">保存</view>
+    </view>
+  </view>
+</view>

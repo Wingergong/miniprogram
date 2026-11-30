@@ -1,0 +1,499 @@
+/**index.wxss**/
+page {
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: #f3f4f6;
+}
+.scrollarea {
+  flex: 1;
+  overflow-y: hidden;
+}
+.page {
+  padding: 24rpx;
+  box-sizing: border-box;
+}
+
+/* Header: greeting + mode toggle */
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 24rpx;
+}
+.greeting {
+  display: flex;
+  align-items: baseline;
+  min-width: 0;
+}
+.greet-name {
+  font-size: 34rpx;
+  font-weight: 700;
+  color: #1f2937;
+  max-width: 260rpx;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.greet-sub {
+  font-size: 26rpx;
+  color: #6b7280;
+  margin-left: 4rpx;
+}
+.mode-toggle {
+  display: flex;
+  background: #e5e7eb;
+  border-radius: 999rpx;
+  padding: 4rpx;
+}
+.mode-btn {
+  padding: 10rpx 28rpx;
+  font-size: 26rpx;
+  color: #4b5563;
+  border-radius: 999rpx;
+}
+.mode-btn--active {
+  background: #3b82f6;
+  color: #ffffff;
+  font-weight: 600;
+}
+
+/* Family code bar */
+.family-bar {
+  display: flex;
+  align-items: center;
+  background: #eff6ff;
+  border: 1rpx solid #bfdbfe;
+  border-radius: 16rpx;
+  padding: 16rpx 24rpx;
+  margin-bottom: 24rpx;
+}
+.family-bar-label {
+  font-size: 24rpx;
+  color: #6b7280;
+  margin-right: 16rpx;
+}
+.family-bar-code {
+  flex: 1;
+  font-size: 26rpx;
+  color: #1d4ed8;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.family-bar-copy {
+  font-size: 24rpx;
+  color: #3b82f6;
+}
+
+/* Modals (name edit / family setup) */
+.modal-mask {
+  position: fixed;
+  left: 0;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.45);
+  z-index: 1100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.modal-panel {
+  width: 600rpx;
+  background: #ffffff;
+  border-radius: 24rpx;
+  padding: 40rpx 32rpx 24rpx;
+}
+.modal-title {
+  font-size: 32rpx;
+  font-weight: 600;
+  color: #1f2937;
+  margin-bottom: 24rpx;
+  text-align: center;
+}
+.modal-label {
+  font-size: 24rpx;
+  color: #6b7280;
+  margin-bottom: 12rpx;
+}
+.modal-input {
+  border: 1rpx solid #d1d5db;
+  border-radius: 12rpx;
+  padding: 20rpx 24rpx;
+  font-size: 28rpx;
+  margin-bottom: 20rpx;
+}
+.modal-label--spaced { margin-top: 24rpx; }
+.modal-hint {
+  font-size: 22rpx;
+  color: #9ca3af;
+  margin-bottom: 16rpx;
+}
+.modal-divider {
+  text-align: center;
+  font-size: 24rpx;
+  color: #9ca3af;
+  margin: 16rpx 0 24rpx;
+}
+
+/* Family role chips. Roles are one-per-family, so claimed ones render
+   disabled rather than being hidden — the user can see why they can't pick. */
+.role-grid {
+  display: flex;
+  gap: 12rpx;
+  margin-bottom: 8rpx;
+}
+.role-chip {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 16rpx 0;
+  border: 2rpx solid #e5e7eb;
+  border-radius: 16rpx;
+  background: #f9fafb;
+}
+.role-chip--active {
+  border-color: #3b82f6;
+  background: #eff6ff;
+}
+/* Claimed roles stay visible but must read as clearly unavailable. Opacity
+   alone was too subtle against the near-white chip, so also strike through the
+   label and grey the background. */
+.role-chip--disabled {
+  opacity: 0.45;
+  background: #e5e7eb;
+  border-color: #e5e7eb;
+}
+.role-chip--disabled .role-label {
+  text-decoration: line-through;
+  color: #9ca3af;
+}
+.role-icon { font-size: 40rpx; line-height: 1.2; }
+.role-label { font-size: 22rpx; color: #4b5563; margin-top: 4rpx; }
+.modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 16rpx;
+  margin-top: 16rpx;
+}
+.modal-btn {
+  padding: 18rpx 40rpx;
+  border-radius: 12rpx;
+  font-size: 28rpx;
+  color: #4b5563;
+  background: #f3f4f6;
+  text-align: center;
+}
+.modal-btn--primary {
+  background: #3b82f6;
+  color: #ffffff;
+  font-weight: 600;
+}
+.modal-btn--block {
+  display: block;
+  margin-bottom: 8rpx;
+}
+
+/* Cards */
+.card {
+  background: #ffffff;
+  border-radius: 24rpx;
+  box-shadow: 0 4rpx 16rpx rgba(0, 0, 0, 0.06);
+  padding: 32rpx;
+  margin-bottom: 24rpx;
+}
+.panel-slate { background: #f8fafc; border: 1rpx solid #e2e8f0; }
+.panel-amber { background: #fffbeb; border: 1rpx solid #fde68a; }
+
+.field-label {
+  font-size: 26rpx;
+  color: #374151;
+  margin-bottom: 16rpx;
+}
+.section-title {
+  font-size: 32rpx;
+  font-weight: 600;
+  color: #1f2937;
+  margin-bottom: 24rpx;
+}
+.mt { margin-top: 32rpx; }
+
+.date-value {
+  border: 1rpx solid #d1d5db;
+  border-radius: 12rpx;
+  padding: 20rpx 24rpx;
+  font-size: 30rpx;
+  color: #1f2937;
+}
+
+/* Budget card */
+.budget-card {
+  background: #ecfdf5;
+  border-radius: 24rpx;
+  padding: 32rpx;
+  margin-bottom: 24rpx;
+  text-align: center;
+}
+.budget-sub { font-size: 26rpx; color: #4b5563; margin-bottom: 8rpx; }
+/* Tappable row: the pen sits beside the amount so the whole thing reads as
+   editable without shifting the centred layout. */
+.budget-main-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.budget-main { font-size: 60rpx; font-weight: 700; color: #1f2937; }
+.budget-edit-icon { font-size: 30rpx; margin-left: 12rpx; }
+.budget-divider {
+  margin-top: 32rpx;
+  padding-top: 32rpx;
+  border-top: 1rpx solid #e5e7eb;
+}
+.budget-spent { font-size: 44rpx; font-weight: 600; color: #1f2937; }
+.budget-left { margin-top: 24rpx; font-size: 34rpx; font-weight: 700; }
+.text-green { color: #059669; }
+.text-red { color: #dc2626; }
+
+/* Category grid */
+.cat-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16rpx;
+}
+.cat-btn {
+  padding: 24rpx 8rpx;
+  border-radius: 20rpx;
+  text-align: center;
+  background: #f3f4f6;
+  color: #374151;
+  transition: all 0.2s;
+}
+.cat-btn--active {
+  background: #3b82f6;
+  color: #ffffff;
+  box-shadow: 0 4rpx 12rpx rgba(59, 130, 246, 0.4);
+  transform: scale(1.05);
+}
+.cat-emoji { font-size: 40rpx; margin-bottom: 8rpx; }
+.cat-name { font-size: 24rpx; }
+
+/* Amount */
+.amount-input {
+  width: 100%;
+  box-sizing: border-box;
+  border: 1rpx solid #d1d5db;
+  border-radius: 12rpx;
+  padding: 0 24rpx;
+  height: 88rpx;
+  line-height: 88rpx;
+  font-size: 34rpx;
+}
+
+/* Sub-category (其他 only). Same explicit height / horizontal-only padding as
+   .amount-input: with box-sizing: border-box, vertical padding collapses the
+   content box and clips the text. */
+.sub-wrap { margin-top: 24rpx; }
+.sub-input {
+  width: 100%;
+  box-sizing: border-box;
+  border: 1rpx solid #d1d5db;
+  border-radius: 12rpx;
+  padding: 0 24rpx;
+  height: 80rpx;
+  line-height: 80rpx;
+  font-size: 28rpx;
+}
+
+/* Submit */
+.submit-btn {
+  width: 100%;
+  background: #3b82f6;
+  color: #ffffff;
+  font-size: 32rpx;
+  font-weight: 600;
+  padding: 28rpx 0;
+  border-radius: 20rpx;
+  margin-bottom: 24rpx;
+  box-shadow: 0 4rpx 12rpx rgba(0, 0, 0, 0.1);
+}
+.submit-btn::after { border: none; }
+.submit-btn--disabled {
+  background: #d1d5db;
+  color: #ffffff;
+  box-shadow: none;
+}
+
+/* Tabs */
+.tabs {
+  display: flex;
+  gap: 16rpx;
+  margin-bottom: 24rpx;
+}
+.tab {
+  padding: 16rpx 28rpx;
+  border-radius: 12rpx;
+  font-size: 28rpx;
+  font-weight: 500;
+  background: #f3f4f6;
+  color: #374151;
+}
+.tab--active {
+  background: #3b82f6;
+  color: #ffffff;
+}
+
+/* Records table */
+.table-head, .table-row {
+  display: flex;
+  align-items: center;
+  padding: 20rpx 0;
+  border-bottom: 1rpx solid #eef2f7;
+  font-size: 28rpx;
+}
+.table-head { color: #6b7280; font-weight: 600; }
+.col-cat { flex: 2; }
+/* Family mode only: who recorded the row. Long names truncate rather than
+   pushing the amount/action columns out of the row. */
+.col-who {
+  flex: 1;
+  text-align: center;
+  color: #64748b;
+  font-size: 24rpx;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.col-amt { flex: 1; text-align: center; }
+.col-act { flex: 1; text-align: right; }
+.del-na { color: #cbd5e1; font-size: 24rpx; }
+.del-btn {
+  display: inline-block;
+  background: #dc2626;
+  color: #ffffff;
+  font-size: 24rpx;
+  padding: 8rpx 20rpx;
+  border-radius: 10rpx;
+}
+.empty {
+  text-align: center;
+  color: #9ca3af;
+  font-size: 26rpx;
+  padding: 32rpx 0;
+}
+
+/* Stats bars */
+.stats-total {
+  font-size: 26rpx;
+  color: #4b5563;
+  margin-top: 24rpx;
+}
+.bar-row {
+  display: flex;
+  align-items: center;
+  gap: 16rpx;
+  margin-bottom: 20rpx;
+}
+.bar-label {
+  font-size: 26rpx;
+  color: #374151;
+  width: 140rpx;
+}
+.bar-track {
+  flex: 1;
+  background: #e5e7eb;
+  border-radius: 999rpx;
+  height: 40rpx;
+  overflow: hidden;
+}
+.bar-fill {
+  height: 100%;
+  border-radius: 999rpx;
+  transition: width 0.5s;
+}
+.bar-amt {
+  font-size: 24rpx;
+  color: #6b7280;
+  width: 90rpx;
+  text-align: right;
+}
+
+/* Insights */
+.insight-summary {
+  border: 1rpx solid #e2e8f0;
+  background: #ffffff;
+  border-radius: 24rpx;
+  padding: 24rpx;
+  margin-bottom: 24rpx;
+}
+.insight-summary-title { font-size: 28rpx; font-weight: 600; color: #334155; margin-bottom: 8rpx; }
+.insight-summary-sub { font-size: 26rpx; color: #64748b; }
+.insight-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16rpx;
+}
+.insight-card {
+  border: 1rpx solid #e2e8f0;
+  background: #ffffff;
+  border-radius: 24rpx;
+  padding: 20rpx;
+}
+.insight-card-head {
+  display: flex;
+  flex-direction: column;
+  margin-bottom: 16rpx;
+}
+.insight-rank { font-size: 20rpx; color: #94a3b8; text-transform: uppercase; }
+.insight-cat { font-size: 28rpx; font-weight: 600; color: #0f172a; }
+.insight-sublabel { font-size: 22rpx; color: #94a3b8; }
+.insight-amount { font-size: 44rpx; font-weight: 700; color: #0f172a; line-height: 1.1; }
+.insight-total { font-size: 24rpx; color: #64748b; margin-bottom: 20rpx; }
+.insight-bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 8rpx;
+  background: #f8fafc;
+  border-radius: 20rpx;
+  padding: 16rpx 8rpx;
+  margin-bottom: 16rpx;
+}
+.insight-bar-col { flex: 1; text-align: center; }
+.insight-bar-month { font-size: 18rpx; color: #94a3b8; margin-bottom: 8rpx; }
+.insight-bar-wrap {
+  height: 192rpx;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+.insight-bar {
+  width: 40rpx;
+  border-radius: 10rpx 10rpx 0 0;
+}
+.insight-bar-value { font-size: 18rpx; color: #475569; margin-top: 8rpx; }
+.insight-trend { font-size: 26rpx; font-weight: 500; color: #475569; }
+
+/* Suggestions */
+.suggestion {
+  font-size: 26rpx;
+  color: #374151;
+  line-height: 1.6;
+  margin-bottom: 16rpx;
+}
+
+/* Not-enough-history notice */
+.insufficient-note {
+  text-align: center;
+  font-size: 28rpx;
+  color: #92400e;
+  line-height: 1.7;
+  padding: 48rpx 32rpx;
+}
+
+.footer {
+  text-align: center;
+  font-size: 24rpx;
+  color: #9ca3af;
+  margin: 24rpx 0;
+}

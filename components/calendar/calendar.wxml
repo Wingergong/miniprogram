@@ -1,0 +1,29 @@
+<!--calendar.wxml-->
+<view class="cal-mask" wx:if="{{show}}" bindtap="onClose">
+  <view class="cal-panel" catchtap="noop">
+
+    <view class="cal-header">
+      <view class="cal-nav" bindtap="prevMonth">‹</view>
+      <view class="cal-title">{{title}}</view>
+      <view class="cal-nav" bindtap="nextMonth">›</view>
+    </view>
+
+    <view class="cal-weekdays">
+      <view class="cal-weekday" wx:for="{{weekdays}}" wx:key="*this">{{item}}</view>
+    </view>
+
+    <view class="cal-week" wx:for="{{weeks}}" wx:key="index" wx:for-item="week">
+      <block wx:for="{{week}}" wx:key="index" wx:for-item="cell">
+        <view wx:if="{{cell}}"
+          class="cal-cell {{cell.isSelected ? 'cal-cell--selected' : ''}} {{cell.isToday ? 'cal-cell--today' : ''}} {{cell.disabled ? 'cal-cell--disabled' : ''}}"
+          data-date="{{cell.dateStr}}"
+          data-disabled="{{cell.disabled}}"
+          bindtap="onSelectDay"
+        >{{cell.day}}</view>
+        <view wx:else class="cal-cell cal-cell--blank"></view>
+      </block>
+    </view>
+
+    <view class="cal-close" bindtap="onClose">关闭</view>
+  </view>
+</view>

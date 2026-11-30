@@ -33,14 +33,13 @@ function hasToken() {
 }
 
 // Normalizes the server's {error:{code,message}} envelope into a real Error.
-function toError(statusCode, body, method, path) {
+function toError(statusCode, body) {
   const detail = (body && (body.detail || body.error)) || {};
   const code = detail.code || `HTTP_${statusCode}`;
-  const message = detail.message || `HTTP ${statusCode} ${method} ${path}`;
+  const message = detail.message || `HTTP ${statusCode}`;
   const err = new Error(message);
   err.statusCode = statusCode;
   err.code = code;
-  err.body = body;
   return err;
 }
 
@@ -58,15 +57,17 @@ function rawRequest(method, path, data) {
         if (res.statusCode >= 200 && res.statusCode < 300) {
           resolve(res.data);
         } else {
-          const err = toError(res.statusCode, res.data, method, path);
-          console.error('[api]', err.code, method, path, res.statusCode, res.data);
+          const err = toError(res.statusCode, res.data);
+          // Paths may contain family codes or record IDs. Never log URLs,
+          // request/response data or error messages from the server.
+          const code = typeof err.code === 'string' && /^[A-Z][A-Z0-9_]{0,47}$/.test(err.code)
+            ? err.code : `HTTP_${res.statusCode}`;
+          console.error('[api]', code, res.statusCode);
           reject(err);
         }
       },
       fail(err) {
-        // Surface the real reason (e.g. "request:fail url not in domain list",
-        // DNS failure, timeout) instead of swallowing it.
-        console.error('[api] request failed', method, BASE_URL + PREFIX + path, err && err.errMsg);
+        console.error('[api]', 'NETWORK_ERROR');
         reject(err);
       },
     });

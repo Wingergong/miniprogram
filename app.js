@@ -107,11 +107,11 @@ App({
             this.persist();
             return this.globalData;
           })
-          .catch((err) => {
+          .catch(() => {
             // Offline / backend down: family status is UNKNOWN this session.
             // Do not trust the cache to enter family — the page stays personal
             // until a login succeeds (on relaunch or on a family-toggle retry).
-            console.error('[app] login failed', err);
+            console.error('[app] login failed');
             this.globalData.familyResolved = false;
             return this.globalData;
           });

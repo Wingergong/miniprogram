@@ -208,9 +208,9 @@ Page({
           this.setData({ showFamilySetup: true });
         }
       })
-      .catch((err) => {
+      .catch(() => {
         wx.hideLoading();
-        console.error('[index] family login failed', err);
+        console.error('[index] family login failed');
         wx.showToast({ title: '无法连接，暂时无法进入家庭模式', icon: 'none' });
       });
   },
@@ -249,8 +249,8 @@ Page({
     // Family mode stamps the recorder's name onto each row, so keep the
     // server copy in sync. Personal mode needs no server round-trip.
     if (this.data.hasFamily) {
-      api.updateProfile(userName).catch((err) => {
-        console.error('[index] updateProfile failed', err);
+      api.updateProfile(userName).catch(() => {
+        console.error('[index] updateProfile failed');
       });
     }
   },
@@ -392,8 +392,8 @@ Page({
         }
         // Push the local name up so this member's rows are attributed.
         if (this.data.userName) {
-          api.updateProfile(this.data.userName).catch((err) => {
-            console.error('[index] updateProfile failed', err);
+          api.updateProfile(this.data.userName).catch(() => {
+            console.error('[index] updateProfile failed');
           });
         }
         this.adoptFamily(familyCode, memberRole, (res && res.familyName) || name);
@@ -420,8 +420,8 @@ Page({
       .then((res) => {
         wx.hideLoading();
         if (this.data.userName) {
-          api.updateProfile(this.data.userName).catch((err) => {
-            console.error('[index] updateProfile failed', err);
+          api.updateProfile(this.data.userName).catch(() => {
+            console.error('[index] updateProfile failed');
           });
         }
         this.adoptFamily(
@@ -516,9 +516,9 @@ Page({
           app.globalData.familyBudgetCents = dailyBudgetCents;
           this.commitBudget(dailyBudgetCents);
         })
-        .catch((err) => {
+        .catch(() => {
           wx.hideLoading();
-          console.error('[index] familyUpdateBudget failed', err);
+          console.error('[index] familyUpdateBudget failed');
           wx.showToast({ title: '保存失败，请检查网络', icon: 'none' });
         });
       return;

@@ -8,6 +8,7 @@ const { getAnnualYears, buildAnnualStats } = require('../../utils/annual-stats')
 const { yuanToCents, centsToYuanLabel, centsToWholeYuanLabel } = require('../../utils/money');
 
 const app = getApp();
+const ANNUAL_CACHE_MS = 5 * 60 * 1000;
 const DEFAULT_DAILY_BUDGET_CENTS = 50000;
 // Above this the app assumes a joke/typo rather than a real budget.
 const MAX_DAILY_BUDGET_CENTS = 1000000;
@@ -121,6 +122,10 @@ Page({
         this.openRolePicker();
       }
     });
+  },
+
+  onShow() {
+    if (this.data.currentTab === 'annual') return this.loadAnnualStats();
   },
 
   // The active daily budget depends on the mode: personal mode uses the
@@ -594,26 +599,34 @@ Page({
     const detail = (this.data.subCategory || '').trim();
     const category = selected === '其他' && detail ? detail : selected;
 
-    store.addExpense({
-      date: this.data.date,
+    const date = this.data.date;
+    const ledgerKey = this.annualLedgerKey();
+    return store.addExpense({
+      date,
       amountCents,
       category,
     }).then(() => {
       this.setData({ amount: '', subCategory: '' });
       this.loadExpenses();
+      this.invalidateAnnualStats(date, ledgerKey);
     }).catch(() => {
       wx.showToast({ title: '添加失败', icon: 'none' });
     });
   },
 
   onDelete(e) {
-    const id = e.currentTarget.dataset.id;
+    const { id, date } = e.currentTarget.dataset;
+    const ledgerKey = this.annualLedgerKey();
     wx.showModal({
       title: '提示',
       content: '确定删除这条记录吗？',
       success: (res) => {
         if (!res.confirm) return;
-        store.deleteExpense(id).then(() => this.loadExpenses()).catch((err) => {
+        if (ledgerKey !== this.annualLedgerKey()) return;
+        return store.deleteExpense(id).then(() => {
+          this.loadExpenses();
+          this.invalidateAnnualStats(date, ledgerKey);
+        }).catch((err) => {
           const msg = err && err.code === 'NOT_OWNER'
             ? '只能删除自己记录的支出'
             : '删除失败';
@@ -643,6 +656,7 @@ Page({
         const meta = getCategoryMeta(e.category);
         return {
           id: e.id,
+          date: e.date,
           label: `${meta.emoji} ${meta.name}`,
           amount: centsToYuanLabel(e.amountCents),
           // Family mode only: who recorded it, and whether we may delete it.
@@ -667,17 +681,39 @@ Page({
   switchTab(e) {
     const tab = e.currentTarget.dataset.tab;
     this.setData({ currentTab: tab });
-    if (tab === 'stats' || tab === 'annual') {
-      return this.loadMonthData();
-    }
+    if (tab === 'annual') return this.loadAnnualStats();
+    if (tab === 'stats') return this.loadMonthData();
   },
 
   // ---------- stats ----------
+  annualLedgerKey() {
+    const { mode, familyCode } = this.data;
+    return JSON.stringify([mode, app.globalData.openid || '', mode === 'family' ? familyCode : '']);
+  },
+
+  loadAnnualStats() {
+    const cache = this.annualCache;
+    const currentMonth = todayStr().slice(0, 7);
+    // Page-memory cache only: never persist another household's statistics.
+    if (this.data.annualStatus === 'ready' && cache && cache.ledgerKey === this.annualLedgerKey()
+      && cache.currentMonth === currentMonth && Date.now() < cache.expiresAt) return;
+    return this.loadMonthData();
+  },
+
+  invalidateAnnualStats(date, ledgerKey) {
+    if (ledgerKey !== this.annualLedgerKey() || (date && date.slice(0, 7) >= todayStr().slice(0, 7))) return;
+    this.annualCache = null;
+    // An in-flight fetch may predate the write and must not repopulate the cache.
+    this.monthStatsRequestId = (this.monthStatsRequestId || 0) + 1;
+    if (this.data.currentTab !== 'records') this.loadMonthData();
+  },
+
   loadMonthData() {
-    const mode = this.data.mode;
+    const ledgerKey = this.annualLedgerKey();
     const requestId = (this.monthStatsRequestId || 0) + 1;
     this.monthStatsRequestId = requestId;
-    const isCurrentRequest = () => this.monthStatsRequestId === requestId && this.data.mode === mode;
+    const isCurrentRequest = () => this.monthStatsRequestId === requestId && this.annualLedgerKey() === ledgerKey;
+    this.annualCache = null;
     this.setData({ annualStatus: 'loading', annualTrendSelection: null });
     return store.getMonthData('').then((monthData) => {
       if (!isCurrentRequest()) return;
@@ -699,6 +735,7 @@ Page({
       const previousYear = this.data.annualYears[this.data.annualYearIndex];
       const annualYearIndex = Math.max(annualYears.indexOf(previousYear), 0);
       const annualSummary = buildAnnualStats(data, annualYears[annualYearIndex], currentMonth);
+      this.annualCache = { ledgerKey, currentMonth, expiresAt: Date.now() + ANNUAL_CACHE_MS };
       this.setData({
         monthData: data, months, monthIndex,
         annualYears, annualYearIndex, annualSummary, annualStatus: 'ready',
@@ -719,8 +756,8 @@ Page({
     const annualYearIndex = Number(e.detail.value);
     const year = this.data.annualYears[annualYearIndex];
     if (!year) return;
-    const throughMonth = this.data.annualSummary.throughMonth;
-    const annualSummary = buildAnnualStats(this.data.monthData, year, throughMonth);
+    const currentMonth = this.data.annualSummary.currentMonth;
+    const annualSummary = buildAnnualStats(this.data.monthData, year, currentMonth);
     this.setData({ annualYearIndex, annualSummary, annualTrendSelection: null });
   },
 

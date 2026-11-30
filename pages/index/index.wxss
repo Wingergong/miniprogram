@@ -478,7 +478,7 @@ page {
 .annual-trend-guide, .annual-trend-scale { font-size: 22rpx; color: #475569; line-height: 1.55; }
 .annual-trend-scale { display: flex; justify-content: space-between; margin-top: 8rpx; }
 .annual-trend-chart { display: flex; border-top: 1rpx solid #edf2f7; }
-.annual-trend-point { flex: 1; min-width: 0; text-align: center; border-radius: 6rpx; }
+.annual-trend-point { flex: 0 0 8.33333%; min-width: 0; text-align: center; border-radius: 6rpx; }
 .annual-trend-slot {
   height: 94rpx;
   display: flex;
@@ -488,7 +488,6 @@ page {
   background: linear-gradient(to bottom, transparent 49%, #edf2f7 50%, transparent 51%);
 }
 .annual-trend-bar { width: 58%; border-radius: 5rpx 5rpx 0 0; }
-.annual-trend-bar--partial { opacity: 0.58; }
 .annual-trend-marker, .annual-trend-tick { color: #475569; font-size: 20rpx; }
 .annual-trend-tick { display: block; min-height: 38rpx; line-height: 38rpx; }
 .annual-trend-point--active { background: #dcedff; }

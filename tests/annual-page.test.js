@@ -24,8 +24,18 @@ function makePage() {
 
 const entry = (month, amountCents) => ({ month, category: '午餐', amountCents });
 const tab = (name) => ({ currentTarget: { dataset: { tab: name } } });
-const year = String(new Date().getFullYear());
-const oldYear = String(Number(year) - 1);
+const year = '2026';
+const oldYear = '2025';
+let now;
+test.beforeEach((t) => {
+  const RealDate = globalThis.Date;
+  now = new RealDate(2026, 2, 18, 12).getTime();
+  globalThis.Date = class extends RealDate {
+    constructor(...args) { super(...(args.length ? args : [now])); }
+    static now() { return now; }
+  };
+  t.after(() => { globalThis.Date = RealDate; });
+});
 const deferred = () => {
   let resolve;
   const promise = new Promise((done) => { resolve = done; });
@@ -83,12 +93,84 @@ test('annual load failure is recoverable and is not shown as an empty successful
   assert.equal(page.data.annualSummary.recordedMonths, 0);
 });
 
+test('annual cache hit avoids refetch and monthly statistics still includes this month', async (t) => {
+  const getMonthData = t.mock.method(store, 'getMonthData', async () => [entry('2026-02', 600), entry('2026-03', 800)]);
+  const page = makePage();
+  await page.switchTab(tab('annual'));
+  assert.equal(page.data.annualSummary.totalCents, 600);
+  await page.switchTab(tab('records'));
+  await page.switchTab(tab('annual'));
+  assert.equal(getMonthData.mock.callCount(), 1);
+  await page.switchTab(tab('stats'));
+  assert.equal(getMonthData.mock.callCount(), 2);
+  assert.equal(page.data.months[page.data.monthIndex], '2026-03');
+  assert.equal(page.data.statsTotalLabel, '8');
+});
+
+test('reentering annual refreshes an expired cache and rolls the cutoff forward in a new month', async (t) => {
+  const getMonthData = t.mock.method(store, 'getMonthData', async () => [entry('2026-02', 600), entry('2026-03', 800)]);
+  const page = makePage();
+  await page.switchTab(tab('annual'));
+  now += 5 * 60 * 1000;
+  await page.onShow();
+  assert.equal(getMonthData.mock.callCount(), 2);
+  now = new Date(2026, 2, 31, 23, 59).getTime();
+  await page.onShow();
+  now += 60 * 1000;
+  await page.onShow();
+  assert.equal(getMonthData.mock.callCount(), 4);
+  assert.equal(page.data.annualSummary.throughMonth, '2026-03');
+  assert.equal(page.data.annualSummary.totalCents, 1400);
+});
+
+test('annual cache cannot be used for a different family even if the mode stays the same', async (t) => {
+  let total = 0;
+  const getMonthData = t.mock.method(store, 'getMonthData', async () => [entry('2026-02', total += 100)]);
+  const page = makePage();
+  page.setData({ mode: 'family', familyCode: 'family-a' });
+  await page.switchTab(tab('annual'));
+  page.setData({ familyCode: 'family-b' });
+  await page.switchTab(tab('annual'));
+  assert.equal(getMonthData.mock.callCount(), 2);
+  assert.equal(page.data.annualSummary.totalCents, 200);
+});
+
+test('saving or deleting a closed-month expense invalidates the annual cache, but a current-month save does not', async (t) => {
+  const getMonthData = t.mock.method(store, 'getMonthData', async () => [entry('2026-02', 600)]);
+  t.mock.method(store, 'addExpense', async () => {});
+  t.mock.method(store, 'deleteExpense', async () => {});
+  const page = makePage();
+  t.mock.method(page, 'loadExpenses', () => {});
+  await page.switchTab(tab('annual'));
+  await page.switchTab(tab('records'));
+  page.setData({ date: '2026-03-08', amount: '10' });
+  await page.onSubmit();
+  await page.switchTab(tab('annual'));
+  assert.equal(getMonthData.mock.callCount(), 1);
+  await page.switchTab(tab('records'));
+  page.setData({ date: '2026-02-08', amount: '10' });
+  await page.onSubmit();
+  await page.switchTab(tab('annual'));
+  assert.equal(getMonthData.mock.callCount(), 2);
+  await page.switchTab(tab('records'));
+  let deletion;
+  globalThis.wx = { showModal: (opts) => { deletion = opts.success({ confirm: true }); } };
+  t.after(() => { delete globalThis.wx; });
+  page.onDelete({ currentTarget: { dataset: { id: 'item-1', date: '2026-02-08' } } });
+  await deletion;
+  await page.switchTab(tab('annual'));
+  assert.equal(getMonthData.mock.callCount(), 3);
+});
+
 test('native template wires the annual tab, year picker and breakdown to the page', () => {
   const template = fs.readFileSync(path.join(__dirname, '../pages/index/index.wxml'), 'utf8');
   assert.match(template, /data-tab="annual"\s+bindtap="switchTab"/);
   assert.match(template, /range="\{\{annualYears\}\}"[^>]+bindchange="onAnnualYearChange"/);
   assert.match(template, /wx:for="\{\{annualSummary\.months\}\}"/);
   assert.match(template, /wx:for="\{\{annualSummary\.categories\}\}"/);
+  assert.match(template, /截至 \{\{annualSummary\.throughMonth\}\} 月底/);
+  assert.match(template, /本年还没有完整月份/);
+  assert.doesNotMatch(template, /point\.isPartial|月份未到/);
 });
 
 test('tapping a chart month reveals its amount and changing year clears the selection', async (t) => {

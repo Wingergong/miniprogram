@@ -31,6 +31,16 @@
       <text class="family-bar-copy">复制</text>
     </view>
 
+    <view class="tabs">
+      <view class="tab {{currentTab === 'records' ? 'tab--active' : ''}}"
+        data-tab="records" bindtap="switchTab">记账</view>
+      <view class="tab {{currentTab === 'stats' ? 'tab--active' : ''}}"
+        data-tab="stats" bindtap="switchTab">按月统计</view>
+      <view class="tab {{currentTab === 'annual' ? 'tab--active' : ''}}"
+        data-tab="annual" bindtap="switchTab">年度统计</view>
+    </view>
+
+    <block wx:if="{{currentTab === 'records'}}">
     <!-- Date picker -->
     <view class="card">
       <view class="field-label">选择日期</view>
@@ -107,22 +117,8 @@
       bindtap="onSubmit"
     >添加支出记录</button>
 
-    <!-- Tabs -->
-    <view class="tabs">
-      <view
-        class="tab {{currentTab === 'records' ? 'tab--active' : ''}}"
-        data-tab="records"
-        bindtap="switchTab"
-      >今日支出</view>
-      <view
-        class="tab {{currentTab === 'stats' ? 'tab--active' : ''}}"
-        data-tab="stats"
-        bindtap="switchTab"
-      >按月统计</view>
-    </view>
-
     <!-- Records tab -->
-    <view class="card" wx:if="{{currentTab === 'records'}}">
+    <view class="card">
       <view class="table-head">
         <text class="col-cat">类别</text>
         <text class="col-who" wx:if="{{mode === 'family'}}">成员</text>
@@ -136,12 +132,13 @@
         <view class="col-act">
           <!-- Only the member who recorded a row may delete it (server enforces
                the same rule with a 403), so hide the button otherwise. -->
-          <view wx:if="{{item.canDelete}}" class="del-btn" data-id="{{item.id}}" bindtap="onDelete">删除</view>
+          <view wx:if="{{item.canDelete}}" class="del-btn" data-id="{{item.id}}" data-date="{{item.date}}" bindtap="onDelete">删除</view>
           <text wx:else class="del-na">—</text>
         </view>
       </view>
       <view class="empty" wx:if="{{todayList.length === 0}}">暂无记录</view>
     </view>
+    </block>
 
     <!-- Stats tab -->
     <view wx:if="{{currentTab === 'stats'}}">
@@ -213,6 +210,74 @@
         本月尚未结束不计入对比，需要满3个完整月份才能生成分析。继续坚持记账哦😯
       </view>
     </view>
+
+    <block wx:if="{{currentTab === 'annual'}}">
+      <view wx:if="{{annualStatus === 'loading'}}" class="card empty">年度统计加载中…</view>
+      <view wx:elif="{{annualStatus === 'error'}}" class="card annual-state">
+        <view>年度统计暂时加载失败</view>
+        <button class="annual-retry" size="mini" bindtap="loadMonthData">重试</button>
+      </view>
+      <block wx:else>
+        <view class="card annual-summary">
+          <picker mode="selector" range="{{annualYears}}" value="{{annualYearIndex}}" bindchange="onAnnualYearChange">
+            <view class="annual-year">
+              <text>{{annualSummary.year}} 年</text>
+              <text class="annual-year-action">切换年份 ▾</text>
+            </view>
+          </picker>
+          <block wx:if="{{annualSummary.recordedMonths}}">
+            <view class="annual-caption">年度已记支出</view>
+            <view class="annual-total">¥{{annualSummary.totalLabel}}</view>
+            <view class="annual-caption">{{annualSummary.recordedMonths}} 个月有记录</view>
+          </block>
+          <view wx:elif="{{annualSummary.months.length === 0}}" class="annual-caption">本年还没有完整月份，可切换年份查看往年。</view>
+          <view wx:else class="annual-caption">完整月份内暂无账单记录</view>
+          <view wx:if="{{annualSummary.isCurrentYear && annualSummary.months.length}}" class="annual-caption">
+            截至 {{annualSummary.throughMonth}} 月底，不含本月
+          </view>
+        </view>
+
+        <block wx:if="{{annualSummary.recordedMonths}}">
+          <view class="card">
+            <view class="section-title">分类月度趋势</view>
+            <view class="annual-trend-guide">各类刻度不同，只比同类各月。点月份看金额。</view>
+            <view class="annual-trend-guide">– 账本无记录</view>
+            <view class="annual-category" wx:for="{{annualSummary.categories}}" wx:key="category">
+              <view class="annual-category-row">
+                <text class="annual-trend-category-name">{{item.label}}</text>
+                <text class="annual-value">¥{{item.amountLabel}} · {{item.shareLabel}}</text>
+              </view>
+              <view class="annual-trend-scale">
+                <text>最高月 ¥{{item.peakLabel}}</text>
+              </view>
+              <view class="annual-trend-chart">
+                <view wx:for="{{item.trend}}" wx:for-item="point" wx:key="month"
+                  class="annual-trend-point {{annualTrendSelection && annualTrendSelection.category === item.category && annualTrendSelection.month === point.month ? 'annual-trend-point--active' : ''}}"
+                  aria-role="button" aria-label="{{point.accessibilityLabel}}" data-category="{{item.category}}" data-month="{{point.month}}" bindtap="onAnnualTrendMonthTap">
+                  <view class="annual-trend-slot">
+                    <view wx:if="{{point.height > 0}}" class="annual-trend-bar"
+                      style="height: {{point.height}}%; background-color: {{item.color}};"></view>
+                    <text wx:else class="annual-trend-marker">{{point.status === 'missing' ? '–' : '·'}}</text>
+                  </view>
+                  <text class="annual-trend-tick">{{point.tick}}</text>
+                </view>
+              </view>
+              <view class="annual-trend-selection" wx:if="{{annualTrendSelection && annualTrendSelection.category === item.category}}">{{annualTrendSelection.detail}}</view>
+            </view>
+          </view>
+          <view class="card">
+            <view class="section-title">各月支出</view>
+            <view class="annual-month-row" wx:for="{{annualSummary.months}}" wx:key="month">
+              <text class="annual-month-label">{{item.label}}</text>
+              <view class="annual-track">
+                <view class="annual-fill" style="width: {{item.width}}%;"></view>
+              </view>
+              <text class="annual-value {{item.status === 'recorded' ? '' : 'annual-muted'}}">{{item.amountLabel}}</text>
+            </view>
+          </view>
+        </block>
+      </block>
+    </block>
 
     <view class="footer">© 2026 家庭支出记账</view>
   </view>
